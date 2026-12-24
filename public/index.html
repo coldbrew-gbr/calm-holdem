@@ -1,0 +1,55 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>침착한 놀이</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png"><meta name="theme-color" content="#1d2a55">
+<style>*{box-sizing:border-box}body{margin:0;background:#12142a;color:#eee;font:15px sans-serif;padding:env(safe-area-inset-top) 8px env(safe-area-inset-bottom);max-width:700px;margin:auto}
+input,select,button{font:inherit;padding:10px;border-radius:10px;border:1px solid #c9a45c;margin:3px}button{background:#2b315c;color:#fff;box-shadow:0 4px 0 #8a6f35}
+#table{position:relative;height:520px;background:#263f78;border:6px solid #c9a45c;border-radius:45%/30%}
+.seat{position:absolute;transform:translate(-50%,-50%);width:82px;text-align:center;font-size:12px;background:#0006;border-radius:10px;border:2px solid transparent;padding:3px}.turn{border-color:#ffd866}.fold{opacity:.45}
+.c{display:inline-block;width:27px;padding:3px 0;margin:1px;border-radius:4px;background:#fff;color:#111;font-weight:700;text-align:center;line-height:1.2;min-height:36px;vertical-align:middle}.red{color:#c8283c}.back{background:#8c2f45}
+#mid{position:absolute;top:50%;left:0;right:0;transform:translateY(-50%);text-align:center;font-size:13px}#ctl,#msg{text-align:center;min-height:30px;margin:6px 0}
+#log{height:110px;overflow:auto;background:#0004;border-radius:10px;padding:6px}#say{display:flex}#say input{flex:1;min-width:0}[hidden]{display:none!important}</style></head><body>
+<div id="lobby"><h1>침착한 놀이</h1><input id="name" placeholder="닉네임" maxlength="8"><button id="join">참여하기</button><p id="err"></p></div>
+<div id="game" hidden><p id="top"></p><div id="table"><div id="ring"></div><div id="mid"></div></div><div id="msg"></div>
+<div id="setup">인원(빈자리 AI) <select id="seats"><option>2<option>3<option>4<option>5<option selected>6<option>7<option>8<option>9<option>10</select> 시작 칩 <input id="chips" type="number" value="500" style="width:90px"> 블라인드(분) <input id="mins" type="number" value="10" style="width:70px"><button id="start">게임 시작</button></div>
+<div id="ctl"></div><div id="log"></div><form id="say"><input id="text" maxlength="100" placeholder="채팅"><button>보내기</button></form></div>
+<script>
+const $=id=>document.getElementById(id);let ws,info;
+const save=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},load=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}};
+const card=c=>c?`<span class="c ${c.s==1||c.s==2?'red':''}">${({11:'J',12:'Q',13:'K',14:'A'})[c.r]||c.r}<br>${'♠♥♦♣'[c.s]}</span>`:'<span class="c back"></span>';
+const key=new URLSearchParams(location.search).get('host')||'';if(key)$('join').textContent='방 만들기';
+const out=m=>ws.send(JSON.stringify(m));
+function chat(m){const d=document.createElement('div');d.textContent=m.name+': '+m.text;$('log').append(d);$('log').scrollTop=1e9}
+function connect(){
+ ws=new WebSocket((location.protocol=='https:'?'wss://':'ws://')+location.host);
+ ws.onopen=()=>out({t:'join',...info});
+ ws.onmessage=e=>{const m=JSON.parse(e.data);
+  if(m.t=='wait'){$('err').textContent=m.text;setTimeout(()=>ws.readyState==1&&out({t:'join',...info}),3000)}
+  if(m.t=='error'){$('err').textContent=m.text;info=null;ws.close();$('lobby').hidden=false;$('game').hidden=true}
+  if(m.t=='joined'){info.token=m.token;save('room',JSON.stringify(info));$('lobby').hidden=true;$('game').hidden=false;$('log').innerHTML='';m.chat.forEach(chat)}
+  if(m.t=='chat')chat(m);
+  if(m.t=='state')draw(m)};
+ ws.onclose=()=>{if(info){$('msg').textContent='다시 연결 중…';setTimeout(connect,2000)}};
+}
+function draw(s){
+ $('top').textContent=`블라인드 ${s.sb}/${s.bb}${s.sb>=10?' 앤티 '+s.sb:''}`+(s.running?` · 다음 단계 ${s.left/60|0}:${String(s.left%60).padStart(2,'0')}`:'');
+ const n=s.players.length;
+ $('ring').innerHTML=s.players.map((p,i)=>{const a=Math.PI/2+2*Math.PI*((i-s.you+n)%n)/n;
+  return `<div class="seat ${s.turn==i?'turn':''} ${p.folded?'fold':''}" style="left:${50+38*Math.cos(a)}%;top:${50+41*Math.sin(a)}%">${p.act?`<b style="color:#ffd866">${p.act}</b><br>`:''}${p.name}${s.dealer==i?' Ⓓ':''}${p.on?'':' (끊김)'}<br>칩 ${p.chips}<br>${p.cards.map(card).join('')}</div>`}).join('');
+ $('mid').innerHTML=s.board.map(card).join('')+`<br>팟 ${s.pot}`;
+ $('msg').textContent=s.msg||(s.running?'':s.host?'친구에게 링크를 보내고, 모두 들어오면 시작하세요.':'방장이 시작하기를 기다려요.');
+ $('setup').hidden=s.running||!s.host;
+ const c=$('ctl');c.innerHTML='';const q=s.ask;
+ if(s.canShow){const e=document.createElement('button');e.textContent='카드 오픈하기';e.onclick=()=>{out({t:'show'});c.innerHTML=''};c.append(e)}
+ if(!q)return;const t=document.createElement('div');t.textContent='내 차례예요. '+q.sec+'초 안에 선택하지 않으면 자동으로 '+(q.need?'폴드':'체크')+'해요.';c.append(t);
+ const b=(t,f)=>{const e=document.createElement('button');e.textContent=t;e.onclick=()=>{f();c.innerHTML=''};c.append(e)};
+ b('폴드',()=>out({t:'action',a:'fold'}));b(q.need?'콜 '+q.need:'체크',()=>out({t:'action',a:'call'}));
+ if(q.can){const v=document.createElement('input');v.type='number';v.min=q.min;v.max=q.max;v.value=q.min;v.style.width='100px';c.append(v);
+  b('레이즈',()=>out({t:'action',a:'raise',to:+v.value}));b('올인 '+q.max,()=>out({t:'action',a:'raise',to:q.max}));
+  if(q.max<=q.min)v.hidden=true}
+}
+$('join').onclick=()=>{if(info)return;const name=$('name').value.trim();if(!name)return $('err').textContent='닉네임을 적어주세요.';
+ const old=JSON.parse(load('room')||'{}');info={name,key,token:old.token||''};connect()};
+$('start').onclick=()=>out({t:'start',seats:$('seats').value,chips:$('chips').value,mins:$('mins').value});
+$('say').onsubmit=e=>{e.preventDefault();out({t:'chat',text:$('text').value});$('text').value=''};
+$('name').value=JSON.parse(load('room')||'{}').name||'';
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
