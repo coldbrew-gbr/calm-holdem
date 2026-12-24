@@ -1,13 +1,32 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>침착한 놀이</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png"><meta name="theme-color" content="#1d2a55">
-<style>*{box-sizing:border-box}body{margin:0;background:#12142a;color:#eee;font:15px sans-serif;padding:env(safe-area-inset-top) 8px env(safe-area-inset-bottom);max-width:700px;margin:auto}
-input,select,button{font:inherit;padding:10px;border-radius:10px;border:1px solid #c9a45c;margin:3px}button{background:#2b315c;color:#fff;box-shadow:0 4px 0 #8a6f35}
-#table{position:relative;height:520px;background:#263f78;border:6px solid #c9a45c;border-radius:45%/30%}
-.seat{position:absolute;transform:translate(-50%,-50%);width:82px;text-align:center;font-size:12px;background:#0006;border-radius:10px;border:2px solid transparent;padding:3px}.turn{border-color:#ffd866}.fold{opacity:.45}
-.c{display:inline-block;width:27px;padding:3px 0;margin:1px;border-radius:4px;background:#fff;color:#111;font-weight:700;text-align:center;line-height:1.2;min-height:36px;vertical-align:middle}.red{color:#c8283c}.back{background:#8c2f45}
-#mid{position:absolute;top:50%;left:0;right:0;transform:translateY(-50%);text-align:center;font-size:13px}#ctl,#msg{text-align:center;min-height:30px;margin:6px 0}
-#log{height:110px;overflow:auto;background:#0004;border-radius:10px;padding:6px}#say{display:flex}#say input{flex:1;min-width:0}[hidden]{display:none!important}</style></head><body>
-<div id="lobby"><h1>침착한 놀이</h1><input id="name" placeholder="닉네임" maxlength="8"><button id="join">참여하기</button><p id="err"></p></div>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=IBM+Plex+Sans+KR:wght@400;600&display=swap" rel="stylesheet">
+<style>html{background:#060908}:root{--gold:#d8b76a;--gl:#f6e3ac;--ink:#f3eee2}*{box-sizing:border-box}
+body{margin:0 auto;min-height:100vh;max-width:700px;color:var(--ink);font:15px 'IBM Plex Sans KR',sans-serif;padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom);background:radial-gradient(ellipse at 50% 0,#1d3a33,#0b1413 55%,#060908)}
+h1{font:700 40px 'Gowun Batang',serif;margin:6px 0 2px;letter-spacing:4px;background:linear-gradient(#fff3cc,#d8b76a 55%,#9c7a34);-webkit-background-clip:text;background-clip:text;color:transparent}
+a{color:var(--gl)!important;text-decoration:none}
+input,select{font:inherit;color:var(--ink);background:#07100e;border:1px solid #d8b76a66;border-radius:12px;padding:12px;margin:4px;outline-color:var(--gold)}
+button{font:600 15px 'IBM Plex Sans KR',sans-serif;margin:5px 4px;padding:12px 20px;border:1px solid var(--gl);border-radius:999px;color:#2a1d05;cursor:pointer;background:linear-gradient(#fbeab3,#d8b76a 55%,#b08a3e);box-shadow:0 4px 0 #6d5322,0 10px 18px #0009,inset 0 1px 0 #fff9}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #6d5322}
+button.bf{color:#fff;border-color:#8b979c;background:linear-gradient(#59666b,#2b3437);box-shadow:0 4px 0 #171d1f,0 10px 18px #0009}
+button.hot{color:#fff;background:linear-gradient(#c5485a,#7c1c2e);box-shadow:0 4px 0 #46101b,0 10px 18px #0009}
+#lobby{text-align:center;margin:24px auto;max-width:400px;padding:22px 18px 30px;border:1px solid #d8b76a88;border-radius:24px;background:linear-gradient(160deg,#14241f,#0a1110);box-shadow:0 24px 60px #000c,inset 0 0 0 5px #0a1110,inset 0 0 0 6px #d8b76a44}
+#lobby p{font-size:13px;color:#b9b3a3}#lobby input{width:100%;margin:8px 0;text-align:center;font-size:17px}#join{width:100%;font-size:17px}
+.suits{color:var(--gold);letter-spacing:14px;font-size:20px;margin:14px 0 0 14px}
+#top{text-align:center;color:var(--gl);border:1px solid #d8b76a44;border-radius:999px;background:#0008;padding:7px;font-variant-numeric:tabular-nums}
+#table{position:relative;height:640px;margin:14px 4px 48px;border-radius:46%/28%;border:16px solid #3a2114;background:radial-gradient(ellipse at center,#1f7a5a,#0f4a37 60%,#082a20);box-shadow:0 0 0 2px var(--gold),0 26px 40px #000c,inset 0 0 0 2px var(--gold),inset 0 0 40px 8px #000a}
+#table:before{content:"";position:absolute;inset:44px;border:1px solid #d8b76a55;border-radius:46%/28%}
+#table:after{content:"CALM HOLD'EM";position:absolute;top:30%;width:100%;text-align:center;font:700 12px 'Gowun Batang',serif;letter-spacing:3px;color:#d8b76a55}
+.seat{position:absolute;z-index:1;transform:translate(-50%,-50%);width:86px;text-align:center;font-size:12px;line-height:1.35;padding:5px 3px;border-radius:14px;border:1px solid #d8b76a77;background:linear-gradient(#1b2423ee,#070b0bee);box-shadow:0 8px 14px #000a}
+.seat b{display:inline-block;background:var(--gold);color:#221703;border-radius:999px;padding:0 8px;font-size:11px}
+.turn{border:2px solid var(--gl);box-shadow:0 0 0 4px #f6e3ac33,0 0 22px #f6e3ac}.fold{opacity:.42}
+.c{display:inline-block;width:30px;min-height:42px;padding:4px 0;margin:1px;border-radius:5px;background:linear-gradient(135deg,#fff,#e9e4d6);color:#15181c;font:700 15px/1.15 Georgia,serif;text-align:center;vertical-align:middle;box-shadow:0 3px 6px #000a}
+.red{color:#b5172f}.back{background:repeating-linear-gradient(45deg,#6e1426 0 3px,#8e2238 3px 6px);border:2px solid #e8d8a8}
+#mid{position:absolute;z-index:1;top:50%;left:0;right:0;transform:translateY(-50%);text-align:center;font:600 15px 'IBM Plex Sans KR',sans-serif;color:var(--gl);text-shadow:0 2px 4px #000}#mid .c{text-shadow:none}
+#ctl,#msg{text-align:center;min-height:30px;margin:8px 0}#msg{color:var(--gl)}#setup{text-align:center}
+#log{height:120px;overflow:auto;background:#0007;border:1px solid #d8b76a33;border-radius:16px;padding:10px 14px;font-size:14px}#say{display:flex;margin:6px 0 12px}#say input{flex:1;min-width:0;border-radius:999px}
+[hidden]{display:none!important}</style></head><body>
+<div id="lobby"><div class="suits">♠♥♣♦</div><p style="line-height:1.8">만든이 : 채채<br>인스타 : <a style="color:#ffd866" href="https://instagram.com/chaeda_k" target="_blank" rel="noopener">@chaeda_k</a><br>메일 : <a style="color:#ffd866" href="mailto:silver2987@naver.com">silver2987@naver.com</a></p><h1>침착한 놀이</h1><input id="name" placeholder="닉네임" maxlength="8"><button id="join">참여하기</button><p id="err"></p></div>
 <div id="game" hidden><p id="top"></p><div id="table"><div id="ring"></div><div id="mid"></div></div><div id="msg"></div>
 <div id="setup">인원(빈자리 AI) <select id="seats"><option>2<option>3<option>4<option>5<option selected>6<option>7<option>8<option>9<option>10</select> 시작 칩 <input id="chips" type="number" value="500" style="width:90px"> 블라인드(분) <input id="mins" type="number" value="10" style="width:70px"><button id="start">게임 시작</button></div>
 <div id="ctl"></div><div id="log"></div><form id="say"><input id="text" maxlength="100" placeholder="채팅"><button>보내기</button></form></div>
@@ -33,14 +52,14 @@ function draw(s){
  $('top').textContent=`블라인드 ${s.sb}/${s.bb}${s.sb>=10?' 앤티 '+s.sb:''}`+(s.running?` · 다음 단계 ${s.left/60|0}:${String(s.left%60).padStart(2,'0')}`:'');
  const n=s.players.length;
  $('ring').innerHTML=s.players.map((p,i)=>{const a=Math.PI/2+2*Math.PI*((i-s.you+n)%n)/n;
-  return `<div class="seat ${s.turn==i?'turn':''} ${p.folded?'fold':''}" style="left:${50+38*Math.cos(a)}%;top:${50+41*Math.sin(a)}%">${p.act?`<b style="color:#ffd866">${p.act}</b><br>`:''}${p.name}${s.dealer==i?' Ⓓ':''}${p.on?'':' (끊김)'}<br>칩 ${p.chips}<br>${p.cards.map(card).join('')}</div>`}).join('');
+  return `<div class="seat ${s.turn==i?'turn':''} ${p.folded?'fold':''}" style="left:${50+39*Math.cos(a)}%;top:${i==s.you?95:50+39*Math.sin(a)}%">${p.act?`<b>${p.act}</b><br>`:''}${p.name}${s.dealer==i?' Ⓓ':''}${p.on?'':' (끊김)'}<br>칩 ${p.chips}<br>${p.cards.map(card).join('')}</div>`}).join('');
  $('mid').innerHTML=s.board.map(card).join('')+`<br>팟 ${s.pot}`;
  $('msg').textContent=s.msg||(s.running?'':s.host?'친구에게 링크를 보내고, 모두 들어오면 시작하세요.':'방장이 시작하기를 기다려요.');
  $('setup').hidden=s.running||!s.host;
  const c=$('ctl');c.innerHTML='';const q=s.ask;
  if(s.canShow){const e=document.createElement('button');e.textContent='카드 오픈하기';e.onclick=()=>{out({t:'show'});c.innerHTML=''};c.append(e)}
  if(!q)return;const t=document.createElement('div');t.textContent='내 차례예요. '+q.sec+'초 안에 선택하지 않으면 자동으로 '+(q.need?'폴드':'체크')+'해요.';c.append(t);
- const b=(t,f)=>{const e=document.createElement('button');e.textContent=t;e.onclick=()=>{f();c.innerHTML=''};c.append(e)};
+ const b=(t,f)=>{const e=document.createElement('button');e.textContent=t;e.className=/^폴드/.test(t)?'bf':/^(레이즈|올인)/.test(t)?'hot':'';e.onclick=()=>{f();c.innerHTML=''};c.append(e)};
  b('폴드',()=>out({t:'action',a:'fold'}));b(q.need?'콜 '+q.need:'체크',()=>out({t:'action',a:'call'}));
  if(q.can){const v=document.createElement('input');v.type='number';v.min=q.min;v.max=q.max;v.value=q.min;v.style.width='100px';c.append(v);
   b('레이즈',()=>out({t:'action',a:'raise',to:+v.value}));b('올인 '+q.max,()=>out({t:'action',a:'raise',to:q.max}));
