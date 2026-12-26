@@ -14,7 +14,7 @@ button.hot{color:#fff;background:linear-gradient(#c5485a,#7c1c2e);box-shadow:0 4
 #lobby p{font-size:13px;color:#b9b3a3}#lobby input{width:100%;margin:8px 0;text-align:center;font-size:17px}#join{width:100%;font-size:17px}
 .suits{color:var(--gold);letter-spacing:14px;font-size:20px;margin:14px 0 0 14px}
 #top{text-align:center;color:var(--gl);border:1px solid #d8b76a44;border-radius:999px;background:#0008;padding:7px;font-variant-numeric:tabular-nums}
-#table{position:relative;height:640px;margin:14px 4px 48px;border-radius:46%/28%;border:16px solid #3a2114;background:radial-gradient(ellipse at center,#1f7a5a,#0f4a37 60%,#082a20);box-shadow:0 0 0 2px var(--gold),0 26px 40px #000c,inset 0 0 0 2px var(--gold),inset 0 0 40px 8px #000a}
+#table{position:relative;height:720px;margin:14px 4px 76px;border-radius:46%/28%;border:16px solid #3a2114;background:radial-gradient(ellipse at center,#1f7a5a,#0f4a37 60%,#082a20);box-shadow:0 0 0 2px var(--gold),0 26px 40px #000c,inset 0 0 0 2px var(--gold),inset 0 0 40px 8px #000a}
 #table:before{content:"";position:absolute;inset:44px;border:1px solid #d8b76a55;border-radius:46%/28%}
 #table:after{content:"CALM HOLD'EM";position:absolute;top:30%;width:100%;text-align:center;font:700 12px 'Gowun Batang',serif;letter-spacing:3px;color:#d8b76a55}
 .seat{position:absolute;z-index:1;transform:translate(-50%,-50%);width:86px;text-align:center;font-size:12px;line-height:1.35;padding:5px 3px;border-radius:14px;border:1px solid #d8b76a77;background:linear-gradient(#1b2423ee,#070b0bee);box-shadow:0 8px 14px #000a}
@@ -25,9 +25,13 @@ button.hot{color:#fff;background:linear-gradient(#c5485a,#7c1c2e);box-shadow:0 4
 #mid{position:absolute;z-index:1;top:50%;left:0;right:0;transform:translateY(-50%);text-align:center;font:600 15px 'IBM Plex Sans KR',sans-serif;color:var(--gl);text-shadow:0 2px 4px #000}#mid .c{text-shadow:none}
 #ctl,#msg{text-align:center;min-height:30px;margin:8px 0}#msg{color:var(--gl)}#setup{text-align:center}
 #log{height:120px;overflow:auto;background:#0007;border:1px solid #d8b76a33;border-radius:16px;padding:10px 14px;font-size:14px}#say{display:flex;margin:6px 0 12px}#say input{flex:1;min-width:0;border-radius:999px}
-[hidden]{display:none!important}</style></head><body>
+[hidden]{display:none!important}.chips{display:flex;justify-content:center;align-items:flex-end;gap:2px;margin:2px 0;min-height:30px}.chips span{width:18px;font-size:9px;line-height:11px}.chips i{display:block;margin:auto;width:15px;border-radius:50%/3px;border-top:3px solid #fff9;background:repeating-linear-gradient(var(--c) 0 2px,#fff9 2px 3px)}
+.dbtn{position:absolute;z-index:2;transform:translate(-50%,-50%);width:32px;height:32px;border-radius:50%;display:grid;place-content:center;font-weight:700;font-size:17px;color:#1d2140;background:radial-gradient(circle at 35% 30%,#fff,#e8e4d8 55%,#aaa48f);box-shadow:0 4px 0 #8a846f,0 7px 8px #000a}
+.fly{position:absolute;z-index:5;width:20px;height:20px;margin:-10px;border-radius:50%;border:3px dashed #fff;box-shadow:0 3px 4px #000a}
+#spread button{position:absolute;z-index:6;width:24px;height:38px;margin:0;padding:0;border-radius:4px;border:1px solid #f6e3ac;box-shadow:0 2px 4px #000a;background:repeating-linear-gradient(45deg,#6e1426 0 3px,#8e2238 3px 6px)}
+</style></head><body>
 <div id="lobby"><div class="suits">♠♥♣♦</div><p style="line-height:1.8">만든이 : 채채<br>인스타 : <a style="color:#ffd866" href="https://instagram.com/chaeda_k" target="_blank" rel="noopener">@chaeda_k</a><br>메일 : <a style="color:#ffd866" href="mailto:silver2987@naver.com">silver2987@naver.com</a></p><h1>침착한 놀이</h1><input id="name" placeholder="닉네임" maxlength="8"><button id="join">참여하기</button><p id="err"></p></div>
-<div id="game" hidden><p id="top"></p><div id="table"><div id="ring"></div><div id="mid"></div></div><div id="msg"></div>
+<div id="game" hidden><p id="top"></p><div id="table"><div id="ring"></div><div id="spread"></div><div id="mid"></div></div><div id="msg"></div>
 <div id="setup">인원(빈자리 AI) <select id="seats"><option>2<option>3<option>4<option>5<option selected>6<option>7<option>8<option>9<option>10</select> 시작 칩 <input id="chips" type="number" value="500" style="width:90px"> 블라인드(분) <input id="mins" type="number" value="10" style="width:70px"><button id="start">게임 시작</button></div>
 <div id="ctl"></div><div id="log"></div><form id="say"><input id="text" maxlength="100" placeholder="채팅"><button>보내기</button></form></div>
 <script>
@@ -48,16 +52,42 @@ function connect(){
   if(m.t=='state')draw(m)};
  ws.onclose=()=>{if(info){$('msg').textContent='다시 연결 중…';setTimeout(connect,2000)}};
 }
+const COL=[[100,'#f2c500'],[50,'#1f9d55'],[10,'#2474e5'],[1,'#111']];
+function stack(n,u){
+ const o=u>1?0:n<10?n:n%10+10,t=(n-o)/10,ten=u>10?0:t<20?t:t%5+15,f=(t-ten)/5,fif=f<2?f:f%2+2,cnt=[(f-fif)/2,fif,ten,o];
+ return '<div class="chips">'+cnt.map((c,i)=>c?`<span><i style="--c:${COL[i][1]};height:${Math.min(c,10)*2+4}px"></i>${c}</span>`:'').join('')+'</div>';
+}
+let seen=0,paid='',dealt=0;
+function deal(s){const t=$('table').getBoundingClientRect(),n=s.players.length,els=$('ring').querySelectorAll('.seat');let k=0;
+ for(let r=0;r<2;r++)for(let j=1;j<=n;j++){const el=els[(s.dealer+j)%n].querySelectorAll('.c')[r];if(!el)continue;const b=el.getBoundingClientRect();
+  el.animate([{transform:`translate(${t.x+t.width/2-b.x-b.width/2}px,${t.y+t.height/2-b.y-b.height/2}px) rotate(180deg)`},{transform:'none'}],{duration:300,delay:k++*70,fill:'backwards'})}}
+const spot=(i,s)=>{const n=s.players.length,a=Math.PI/2+2*Math.PI*((i-s.you+n)%n)/n;return{x:50+39*Math.cos(a),y:i==s.you?95:50+39*Math.sin(a),bx:50+24*Math.cos(a),by:50+25*Math.sin(a)}};
+function flip(els){els.forEach((el,i)=>{const cls=el.className,html=el.innerHTML;el.className='c back';el.innerHTML='';
+ el.animate([{transform:'scaleX(1)'},{transform:'scaleX(0)'}],{duration:180,delay:i*100,fill:'forwards'}).onfinish=()=>{el.className=cls;el.innerHTML=html;el.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:220,fill:'forwards'})}})}
+function pay(s){
+ s.players.forEach((p,i)=>{const m=s.msg.split(', ').find(x=>x.startsWith('🏆 '+p.name+' +'));if(!m)return;
+  let x=+m.split(' +').pop(),k=0;const to=spot(i,s);
+  for(const[v,col]of COL)for(;x>=v&&k<40;x-=v,k++){const el=document.createElement('i');el.className='fly';el.style.backgroundColor=col;$('table').append(el);
+   el.animate([{left:`${47+Math.random()*6}%`,top:`${50+Math.random()*6}%`},{left:to.x+'%',top:to.y+'%'}],{duration:800,delay:k*60,fill:'both',easing:'ease-in-out'}).onfinish=()=>el.remove()}});
+}
 function draw(s){
  $('top').textContent=`블라인드 ${s.sb}/${s.bb}${s.sb>=10?' 앤티 '+s.sb:''}`+(s.running?` · 다음 단계 ${s.left/60|0}:${String(s.left%60).padStart(2,'0')}`:'');
  const n=s.players.length;
  $('ring').innerHTML=s.players.map((p,i)=>{const a=Math.PI/2+2*Math.PI*((i-s.you+n)%n)/n;
-  return `<div class="seat ${s.turn==i?'turn':''} ${p.folded?'fold':''}" style="left:${50+39*Math.cos(a)}%;top:${i==s.you?95:50+39*Math.sin(a)}%">${p.act?`<b>${p.act}</b><br>`:''}${p.name}${s.dealer==i?' Ⓓ':''}${p.on?'':' (끊김)'}<br>칩 ${p.chips}<br>${p.cards.map(card).join('')}</div>`}).join('');
+  const q=spot(i,s);return `<div class="seat ${s.turn==i?'turn':''} ${p.folded?'fold':''}" style="left:${q.x}%;top:${q.y}%">${p.act?`<b>${p.act}</b><br>`:''}${p.name}${p.on?'':' (끊김)'}<br>칩 ${p.chips}${stack(p.chips,s.unit)}${p.cards.map(card).join('')}</div>`}).join('');
+ if(s.dealer>=0&&s.players[s.dealer]){const q=spot(s.dealer,s);$('ring').insertAdjacentHTML('beforeend',`<div class="dbtn" style="left:${q.bx}%;top:${q.by}%">D</div>`)}
  $('mid').innerHTML=s.board.map(card).join('')+`<br>팟 ${s.pot}`;
  $('msg').textContent=s.msg||(s.running?'':s.host?'친구에게 링크를 보내고, 모두 들어오면 시작하세요.':'방장이 시작하기를 기다려요.');
+ if(s.board.length>seen)flip([...$('mid').querySelectorAll('.c')].slice(seen,s.board.length));seen=s.board.length;
+ if(!s.msg)paid='';else if(s.msg.startsWith('🏆')&&s.msg!=paid){paid=s.msg;pay(s)}
+ $('spread').innerHTML='';$('mid').style.visibility=s.spread?'hidden':'';
+ (s.spread||[]).forEach(i=>{const t=(i%26-12.5)/12.5,b=document.createElement('button');b.setAttribute('aria-label','카드 '+(i+1));b.disabled=!s.canPick;
+  b.style.cssText=`left:calc(${50+t*27}% - 12px);top:${37+(i<26?0:12)+t*t*6}%;transform:rotate(${t*20}deg)`;b.onclick=()=>out({t:'pick',i});$('spread').append(b)});
+ if(s.hand!=dealt){dealt=s.hand;if(s.hand&&!s.board.length)deal(s)}
  $('setup').hidden=s.running||!s.host;
  const c=$('ctl');c.innerHTML='';const q=s.ask;
  if(s.canShow){const e=document.createElement('button');e.textContent='카드 오픈하기';e.onclick=()=>{out({t:'show'});c.innerHTML=''};c.append(e)}
+ if(s.canRebuy){const e=document.createElement('button');e.textContent='리바인 (한 번만)';e.onclick=()=>{out({t:'rebuy'});c.innerHTML=''};c.append(e)}
  if(!q)return;const t=document.createElement('div');t.textContent='내 차례예요. '+q.sec+'초 안에 선택하지 않으면 자동으로 '+(q.need?'폴드':'체크')+'해요.';c.append(t);
  const b=(t,f)=>{const e=document.createElement('button');e.textContent=t;e.className=/^폴드/.test(t)?'bf':/^(레이즈|올인)/.test(t)?'hot':'';e.onclick=()=>{f();c.innerHTML=''};c.append(e)};
  b('폴드',()=>out({t:'action',a:'fold'}));b(q.need?'콜 '+q.need:'체크',()=>out({t:'action',a:'call'}));
