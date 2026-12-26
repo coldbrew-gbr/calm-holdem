@@ -21,12 +21,12 @@ function score(cs){
  if(n[g[0]]==2)return val(1,[g[0],...rest(g[0])]);
  return val(0,rs);
 }
-function level(R){const k=Math.floor((Date.now()-R.t0)/R.mins/60000),sb=k<12?LV[k]:400*2**(k-11);return[sb,sb*2]}
+function level(R){const k=Math.floor((Date.now()-R.t0)*SPEED/R.mins/60000),sb=k<12?LV[k]:400*2**(k-11);return[sb,sb*2]}
 const send=(p,m)=>p.ws&&p.ws.readyState==1&&p.ws.send(JSON.stringify(m));
 function push(R){
  for(const me of R.players){if(me.ai)continue;
-  send(me,{t:'state',code:R.code,you:R.players.indexOf(me),host:!!me.host,canShow:!!me.canShow&&!me.shown,running:R.running,board:R.board,msg:R.msg,sb:R.sb,bb:R.bb,
-   left:R.t0?Math.ceil((R.mins*60000-(Date.now()-R.t0)%(R.mins*60000))/1000):0,dealer:R.dealer,turn:R.turn,pot:R.players.reduce((a,p)=>a+p.total,0),
+  send(me,{t:'state',code:R.code,you:R.players.indexOf(me),host:!!me.host,canShow:!!me.canShow&&!me.shown,hand:R.no||0,unit:R.unit||1,canRebuy:!!me.canRebuy,spread:R.spread||null,canPick:!!(R.spread&&me.pick),running:R.running,board:R.board,msg:R.msg,sb:R.sb,bb:R.bb,
+   left:R.t0?Math.ceil((R.mins*60000-(Date.now()-R.t0)*SPEED%(R.mins*60000))/1000):0,dealer:R.dealer,turn:R.turn,pot:R.players.reduce((a,p)=>a+p.total,0),
    ask:R.turn>=0&&R.players[R.turn]==me?R.ask:null,
    players:R.players.map(p=>({name:p.name,chips:p.chips,bet:p.bet,act:p.act,folded:p.folded,on:p.ai||!!p.ws,cards:p==me||p.shown||(R.reveal&&!p.folded)?p.cards:p.cards.map(()=>null)}))});
  }
@@ -58,7 +58,7 @@ async function betting(R,i,cur){
   R.turn=-1;
   if(a.a=='fold'){p.folded=true;p.act='폴드'}
   else if(a.a=='raise'&&can&&Number.isFinite(a.to)&&a.to>cur){
-   const to=Math.min(max,Math.max(min,Math.floor(a.to)));put(p,to-p.bet);if(to-cur>=last){last=to-cur;acted.clear()}p.act=(cur?'레이즈 ':'베팅 ')+to;cur=to}
+   const to=Math.min(max,Math.ceil(Math.max(min,Math.floor(a.to))/R.unit)*R.unit);put(p,to-p.bet);if(to-cur>=last){last=to-cur;acted.clear()}p.act=(cur?'레이즈 ':'베팅 ')+to;cur=to}
   else{put(p,need);p.act=need?'콜':'체크'}
   if(!p.chips&&!p.folded)p.act='올인 '+p.total;
   acted.add(p);push(R);
@@ -68,13 +68,15 @@ async function betting(R,i,cur){
 async function hand(R){
  const P=R.players,n=P.length,next=i=>{do i=(i+1)%n;while(!P[i].start);return i};
  P.forEach(p=>{p.start=p.chips>0;Object.assign(p,{canShow:false,shown:false,cards:[],bet:0,total:0,folded:!p.start,act:''})});
- [R.sb,R.bb]=level(R);R.board=[];R.reveal=false;R.msg='';
+ [R.sb,R.bb]=level(R);R.board=[];R.reveal=false;R.msg='';R.no=(R.no||0)+1;
+ const u=R.sb>=50?50:R.sb>=10?10:1;if(u>R.unit){P.forEach(p=>p.chips=Math.ceil(p.chips/u)*u);R.unit=u;R.msg=(u==50?'파란':'검정')+' 칩 칩업!'}
  const d=deckNew(),count=P.filter(p=>p.start).length;
- R.dealer=R.dealer<0?crypto.randomInt(n):next(R.dealer);if(!P[R.dealer].start)R.dealer=next(R.dealer);
+ R.dealer=R.first?R.dealer:next(R.dealer);R.first=false;if(!P[R.dealer].start)R.dealer=next(R.dealer);
  P.forEach(p=>{if(p.start)p.cards=[d.pop(),d.pop()]});
  if(R.sb>=10)P.forEach(p=>{if(p.start){put(p,R.sb);p.bet=0}});
  const sb=count==2?R.dealer:next(R.dealer),bb=next(sb);
  put(P[sb],R.sb);put(P[bb],R.bb);P[sb].act='SB';P[bb].act='BB';
+ push(R);await sleep(count*140+600);
  await betting(R,next(bb),R.bb);
  for(const k of[3,1,1]){
   if(P.filter(p=>!p.folded).length<2)break;
@@ -89,13 +91,38 @@ async function hand(R){
  for(const L of[...new Set(P.map(p=>p.total))].sort((a,b)=>a-b)){
   const amt=carry+P.reduce((a,p)=>a+Math.min(p.total,L)-Math.min(p.total,prev),0);prev=L;carry=0;if(!amt)continue;
   const el=alive.filter(p=>p.total>=L);if(el.length){const best=Math.max(...el.map(p=>sc.get(p)));win=el.filter(p=>sc.get(p)==best)}
-  const share=Math.floor(amt/win.length);win.forEach((p,j)=>{const x=share+(j?0:amt-share*win.length);p.chips+=x;won.set(p,(won.get(p)||0)+x)});
+  const share=Math.floor(amt/win.length/R.unit)*R.unit;win.forEach((p,j)=>{const x=share+(j?0:amt-share*win.length);p.chips+=x;won.set(p,(won.get(p)||0)+x)});
  }
  P.forEach(p=>{p.total=0;p.canShow=won.has(p)&&!p.ai});R.msg=[...won].map(([p,x])=>`🏆 ${p.name} +${x}`).join(', ');push(R);
 }
+function take(R,p,pos){const k=R.left.findIndex(x=>x.i===pos);if(k<0)return false;p.cards=[...p.cards,R.left.splice(k,1)[0].c];p.shown=true;R.spread=R.left.map(x=>x.i);return true}
+async function pickButton(R){
+ R.left=deckNew().map((c,i)=>({c,i}));R.spread=R.left.map(x=>x.i);let c=[...R.players];
+ while(c.length>1){
+  R.msg='첫 버튼 뽑기: 카드를 한 장 고르세요.';
+  const waits=c.map(p=>new Promise(res=>{const rnd=()=>R.left[crypto.randomInt(R.left.length)].i;
+   if(p.ai)return sleep(500+crypto.randomInt(1500)).then(()=>{take(R,p,rnd());push(R);res()});
+   const t=setTimeout(()=>p.pick(rnd()),15000/SPEED);
+   p.pick=pos=>{if(!take(R,p,pos))return;clearTimeout(t);p.pick=null;push(R);res()}}));
+  push(R);await Promise.all(waits);
+  const last=p=>p.cards[p.cards.length-1].r,top=Math.max(...c.map(last));c=c.filter(p=>last(p)==top);
+  R.msg=c.length>1?`${c.map(p=>p.name).join(', ')}: 같은 숫자라 다시 뽑아요.`:`${c[0].name}: 버튼이에요.`;push(R);await sleep(2500);
+ }
+ R.spread=null;R.dealer=R.players.indexOf(c[0]);R.first=true;
+}
+async function rebuys(R){
+ if(level(R)[0]>=10)return;
+ const out=R.players.filter(p=>!p.chips&&!p.re);if(!out.length)return;
+ for(const p of out){if(p.ai){p.re=true;p.chips=R.start;R.msg+=` · ${p.name} 리바인`}else if(p.ws)p.canRebuy=true}
+ push(R);for(let i=0;i<150&&R.players.some(p=>p.canRebuy);i++)await sleep(100);
+ R.players.forEach(p=>p.canRebuy=false);
+}
 async function play(R){
- R.running=true;R.t0=Date.now();R.dealer=-1;R.players.forEach(p=>p.chips=R.start);
- while(R.players.filter(p=>p.chips>0).length>1&&R.players.some(p=>!p.ai&&p.ws)){await hand(R);await sleep(8000)}
+ R.running=true;R.t0=Date.now();R.dealer=-1;R.unit=1;R.no=0;R.board=[];R.reveal=false;R.turn=-1;
+ const Q=R.players;for(let i=Q.length-1;i>0;i--){const j=crypto.randomInt(i+1);[Q[i],Q[j]]=[Q[j],Q[i]]}
+ Q.forEach(p=>Object.assign(p,{chips:R.start,re:false,cards:[],total:0,bet:0,act:'',folded:false,shown:false,canShow:false}));
+ await pickButton(R);
+ while(R.players.filter(p=>p.chips>0).length>1&&R.players.some(p=>!p.ai&&p.ws)){await hand(R);await rebuys(R);await sleep(8000)}
  const w=R.players.filter(p=>p.chips>0);R.running=false;R.t0=0;if(w.length==1)R.msg=`🎉 ${w[0].name} 우승!`;
  R.players=R.players.filter(p=>!p.ai&&p.ws);push(R);
 }
@@ -121,6 +148,8 @@ let p=room.players.find(q=>!q.ai&&(q.token==m.token||(isHost&&q.host)));
    const total=num(m.seats,6,2,10);for(const n of AI){if(R.players.length>=total)break;if(!R.players.some(p=>p.name==n))R.players.push({name:n,ai:true,chips:0,cards:[],bet:0,total:0,act:''})}
    if(R.players.length>1)play(R);
   }else if(m.t=='action'&&R.act&&R.act.p==me)R.act.done({a:m.a,to:+m.to});
+  else if(m.t=='pick'&&me.pick&&R.spread)me.pick(m.i);
+  else if(m.t=='rebuy'&&me.canRebuy){me.canRebuy=false;me.re=true;me.chips=R.start;push(R)}
   else if(m.t=='show'&&me.canShow){me.shown=true;push(R)}
   else if(m.t=='chat'){const text=clean(m.text,100);if(!text||Date.now()-(me.lastChat||0)<500)return;me.lastChat=Date.now();
    const c={name:me.name,text};R.chat=[...R.chat,c].slice(-50);R.players.forEach(p=>send(p,{t:'chat',...c}))}
